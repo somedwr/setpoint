@@ -1,0 +1,154 @@
+@baseUrl = http://localhost:5000/api
+
+### Health check
+GET {{baseUrl}}/health
+
+############################################################
+# PATIENT FLOW
+############################################################
+
+### 1. Sign up (creates a patient)
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "firstName": "Test",
+  "lastName": "User",
+  "email": "tes@example.com",
+  "password": "Passw0rd123"
+}
+
+### 2. Login step 1 (sends a 6-digit code to Mailtrap)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "Passw0rd123"
+}
+
+### 3. Login step 2: paste the code from Mailtrap, then send
+# @name verifyPatient
+POST {{baseUrl}}/auth/verify-2fa
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "code": "860266"
+}
+
+### Token saved from step 3
+@patientToken = {{verifyPatient.response.body.token}}
+
+### 4. Who am I? (needs a token)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{patientToken}}
+
+############################################################
+# PASSWORD RESET
+############################################################
+
+### 5. Ask for a reset email (token is in the Mailtrap link)
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "test@example.com"
+}
+
+### 6. Set the new password: paste the token from the email link
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "token": "1e930157cbca5c21cce67cdbec8492611efbc930ba85cf8106682f3fa8a18a55",
+  "newPassword": "NewPassw0rd456"
+}
+
+############################################################
+# ADMIN FLOW
+############################################################
+
+### 7. Admin login step 1
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@setpoint.com",
+  "password": "Adm1nPassw0rd"
+}
+
+### 8. Admin login step 2: paste the code, then send
+# @name verifyAdmin
+POST {{baseUrl}}/auth/verify-2fa
+Content-Type: application/json
+
+{
+  "email": "admin@setpoint.com",
+  "code": "937944"
+}
+
+### Token saved from step 8
+@adminToken = {{verifyAdmin.response.body.token}}
+
+### 9. Create a hospital (admin only)
+# @name createHospital
+POST {{baseUrl}}/admin/hospitals
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Central Hospital",
+  "city": "Yaounde"
+}
+
+### Hospital id saved from step 9
+@hospitalId = {{createHospital.response.body.hospital._id}}
+
+### 10. List hospitals (admin only)
+GET {{baseUrl}}/admin/hospitals
+Authorization: Bearer {{adminToken}}
+
+### 11. Create a doctor (admin only; sends an invite email)
+POST {{baseUrl}}/admin/staff
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Jane",
+  "lastName": "Doe",
+  "email": "doctor@test.com",
+  "role": "doctor",
+  "hospitalId": "{{hospitalId}}"
+}
+
+############################################################
+# THINGS THAT SHOULD FAIL (security checks)
+############################################################
+
+### Expect 401: no token
+GET {{baseUrl}}/admin/hospitals
+
+### Expect 403: patient token on an admin route
+GET {{baseUrl}}/admin/hospitals
+Authorization: Bearer {{patientToken}}
+
+### Expect 401: wrong password
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "WrongPassword1"
+}
+
+### Expect 400: weak password on signup
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "firstName": "Weak",
+  "lastName": "Pass",
+  "email": "weak@example.com",
+  "password": "abc"
+}
