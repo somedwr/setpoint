@@ -13,3 +13,6 @@ api.interceptors.request.use((config) => {
 });
 
 export default api;
+export function getErrorMessage(err) {
+  return err.response?.data?.message || "Could not reach the server. Please try again.";
+}

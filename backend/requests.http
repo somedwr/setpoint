@@ -66,61 +66,63 @@ Content-Type: application/json
 }
 
 ############################################################
-# ADMIN FLOW
+# SUPER ADMIN FLOW
 ############################################################
 
-### 7. Admin login step 1
+### 7. Super admin login step 1
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
   "email": "admin@setpoint.com",
-  "password": "Adm1nPassw0rd"
+  "password": "1234qwer"
 }
 
-### 8. Admin login step 2: paste the code, then send
+### 8. Super admin login step 2: paste the code, then send
 # @name verifyAdmin
 POST {{baseUrl}}/auth/verify-2fa
 Content-Type: application/json
 
 {
   "email": "admin@setpoint.com",
-  "code": "937944"
+  "code": "914139"
 }
 
 ### Token saved from step 8
 @adminToken = {{verifyAdmin.response.body.token}}
 
-### 9. Create a hospital (admin only)
+### 9. Create a hospital
 # @name createHospital
-POST {{baseUrl}}/admin/hospitals
+POST {{baseUrl}}/superadmin/hospitals
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
-  "name": "Central Hospital",
+  "name": "CentralHospital",
   "city": "Yaounde"
 }
 
 ### Hospital id saved from step 9
 @hospitalId = {{createHospital.response.body.hospital._id}}
 
-### 10. List hospitals (admin only)
-GET {{baseUrl}}/admin/hospitals
+### 10. List hospitals (shows local admins too)
+GET {{baseUrl}}/superadmin/hospitals
 Authorization: Bearer {{adminToken}}
 
-### 11. Create a doctor (admin only; sends an invite email)
-POST {{baseUrl}}/admin/staff
+### 11. Appoint a local admin (new email creates an account and sends an invite)
+POST {{baseUrl}}/superadmin/hospitals/{{hospitalId}}/local-admins
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
-  "firstName": "Jane",
-  "lastName": "Doe",
-  "email": "doctor@test.com",
-  "role": "doctor",
-  "hospitalId": "{{hospitalId}}"
+  "email": "localadmin@example.com",
+  "firstName": "Local",
+  "lastName": "Admin"
 }
+
+### 12. Delete a hospital (soft delete)
+DELETE {{baseUrl}}/superadmin/hospitals/{{hospitalId}}
+Authorization: Bearer {{adminToken}}
 
 ############################################################
 # THINGS THAT SHOULD FAIL (security checks)

@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-const ROLES = ["patient", "doctor", "reception", "admin"];
+const ROLES = ["patient", "staff", "superAdmin"];
 
 const userSchema = new mongoose.Schema(
   {
@@ -9,7 +9,6 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ROLES, default: "patient" },
-    hospital: { type: mongoose.Schema.Types.ObjectId, ref: "Hospital", default: null },
     isActive: { type: Boolean, default: true },
 
     // Used in later steps (2FA and password reset)

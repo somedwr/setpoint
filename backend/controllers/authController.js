@@ -3,6 +3,7 @@ const User = require("../models/User");
 const { cleanString, cleanEmail } = require("../utils/sanitize");
 const { hashPassword, verifyPassword, isStrongPassword } = require("../utils/password");
 const { sendMail } = require("../utils/mailer");
+const { buildUserPayload } = require("../utils/userPayload");
 const { TOKEN_LIFETIME_MS, generateToken, hashToken } = require("../utils/resetToken");
 const {
   CODE_LIFETIME_MS,
@@ -18,6 +19,9 @@ async function signup(req, res) {
     const lastName = cleanString(req.body.lastName);
     const email = cleanEmail(req.body.email);
     const password = req.body.password;
+        // Only "patient" or "staff" can be chosen. Anything else becomes patient,
+    // so nobody can sign up as superAdmin.
+    const accountType = cleanString(req.body.accountType) === "staff" ? "staff" : "patient";
 
     if (!firstName || !lastName || !email) {
       return res.status(400).json({ message: "First name, last name and a valid email are required." });
@@ -39,7 +43,7 @@ async function signup(req, res) {
       lastName,
       email,
       passwordHash,
-      role: "patient",
+      role: accountType,
     });
 
     return res.status(201).json({
@@ -126,17 +130,7 @@ async function verifyTwoFactor(req, res) {
       expiresIn: "1h",
     });
 
-    return res.json({
-      token,
-      user: {
-        id: user._id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        role: user.role,
-        hospital: user.hospital,
-      },
-    });
+        return res.json({ token, user: await buildUserPayload(user) });
   } catch (err) {
     console.error("2FA error:", err);
     return res.status(500).json({ message: "Something went wrong." });
@@ -144,17 +138,7 @@ async function verifyTwoFactor(req, res) {
 }
 
 async function me(req, res) {
-  const u = req.user;
-  return res.json({
-    user: {
-      id: u._id,
-      firstName: u.firstName,
-      lastName: u.lastName,
-      email: u.email,
-      role: u.role,
-      hospital: u.hospital,
-    },
-  });
+  return res.json({ user: await buildUserPayload(req.user) });
 }
 
 async function forgotPassword(req, res) {
